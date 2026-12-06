@@ -31,7 +31,7 @@ src/
   dl/                    DNN, CNN, LSTM, GRU, BiLSTM
   transformers/          BERT and RoBERTa
   genai/                 Llama/Qwen/Gemma scripts, plus controlled four-shot test
-  robustness/            Overlap audit, group splits, SVM, DNN, CNN, BERT, Qwen
+  robustness/            Overlap controls, group splits, entity-only and robustness tests
   evaluation/            Metric calculation and comparison
   statistical_evaluation/ Bootstrap confidence intervals and McNemar tests
 prompts/                 Original prompt templates
@@ -110,11 +110,14 @@ python src/robustness/group_linear_svm_entity.py
 python src/robustness/run_group_neural_5seeds.py --model all
 python src/robustness/group_bert_entity_5seeds.py
 python src/robustness/group_qwen_few_shot_ollama.py
+python src/robustness/run_controlled_overlap.py
 ```
 
 The revised DNN/CNN experiments use a Tweet-ID-disjoint internal train/development separation and the same fixed external group-disjoint test set. The five-seed runner collects DNN and CNN runs for seeds 42, 52, 62, 72, 82. The new BERT group-disjoint script uses the same external test and five-seed design.
 
-**Important:** Standard held-out validation and group-disjoint testing use different test cohorts. Differences between their scores are *descriptive*, not causal estimates of leakage. A local group-disjoint test does not establish anything about the external pretraining data of an LLM.
+The controlled overlap analysis compares full training, Tweet-ID purging, and five class-count-matched random-removal controls on the same fixed validation cohort. It also evaluates four conventional classifiers across five Tweet-ID-disjoint cohorts, with an entity-only logistic regression and a majority-class reference. The runner saves split audits, metrics, predictions, paired bootstrap intervals and input/software provenance under `results/controlled_overlap/`. The reference execution uses Python 3.12.16 with the NumPy, pandas, SciPy and scikit-learn versions pinned in `requirements.txt`.
+
+**Important:** Standard held-out validation and group-disjoint testing use different test cohorts. Differences between their scores are *descriptive*, not causal estimates of leakage. The controlled fixed-cohort comparison addresses related training-example removal while matching training size and class counts. A local group-disjoint test does not establish anything about the external pretraining data of an LLM.
 
 ## Additional controlled four-shot comparison
 

@@ -49,7 +49,7 @@ Exact original prompt templates are preserved under `prompts/`.
 The original Llama four-shot demonstrations come from the training set;
 Qwen and Gemma use fixed illustrative examples.
 
-## Group-disjoint robustness and targeted extensions
+## Generalization, overlap and robustness experiments
 
 | Experiment | Script |
 | --- | --- |
@@ -60,11 +60,25 @@ Qwen and Gemma use fixed illustrative examples.
 | Five-seed corrected group DNN and CNN | `src/robustness/run_group_neural_5seeds.py --model all` |
 | Five-seed group-disjoint BERT | `src/robustness/group_bert_entity_5seeds.py` |
 | Qwen four-shot on group-disjoint cohort | `src/robustness/group_qwen_few_shot_ollama.py` |
+| Controlled Tweet-ID purging and class-count-matched random removal | `src/robustness/run_controlled_overlap.py` |
+| Five group-disjoint cohorts and entity-only/majority baselines | `src/robustness/run_controlled_overlap.py` |
 | Controlled identical four-shot prompt across Llama/Qwen/Gemma | `src/genai/controlled_few_shot_comparison.py --model all` |
 
 The five-seed DNN/CNN runner passes `SENTIMENT_SEED` to the existing
 group-aware DNN/CNN scripts. Outputs from different seeds are aggregated
 locally; original result files are not required in the public repository.
+
+The controlled overlap runner fits Linear SVM, LR, MNB and SGD using
+training-only TF–IDF. It holds the original validation cohort fixed and
+compares full training, removal of all related Tweet-ID rows, and five
+random removals from non-overlapping rows with exactly matched class counts.
+The same runner preserves the frozen group split and evaluates four
+resampled 90/10 Tweet-ID-disjoint cohorts (integer IDs, seeds 52, 62, 72, 82),
+including one-hot entity-only logistic regression and majority-class baselines.
+Outputs are written to `results/controlled_overlap/`; the paired bootstrap
+uses 2,000 joint test-row resamples and is conditional on the fitted models
+and sampled controls. The reference execution uses Python 3.12.16 and the
+core data-science package versions pinned in `requirements.txt`.
 
 ## Statistical and error analyses
 
@@ -73,6 +87,7 @@ locally; original result files are not required in the public repository.
 | Consolidated model comparison | `src/evaluation/all_models_comparison.py` |
 | Class precision, recall, F1 and invalid-output-aware metrics | `src/evaluation/recompute_class_metrics.py` |
 | Bootstrap intervals and Holm-adjusted McNemar comparisons | `src/statistical_evaluation/statistical_significance_analysis.py` |
+| Paired Macro-F1 intervals for fixed-cohort overlap controls | `src/robustness/run_controlled_overlap.py` |
 | Representative per-class classification errors | `src/evaluation/export_class_errors.py` |
 
 Statistics require locally generated row-level predictions as inputs.
@@ -82,5 +97,7 @@ Statistics require locally generated row-level predictions as inputs.
 Original standard validation shares Tweet-ID groups with cleaned training.
 Group-disjoint evaluation uses an alternative set of test samples. Hence
 differences between the two protocols must not be interpreted as a causal
-measure of leakage. Results need not be published in GitHub for the
+measure of leakage. The fixed-cohort matched-removal comparison evaluates
+the contrast between related and unrelated training-row removal at equal
+training size and class counts. Results need not be published in GitHub for the
 experiment scripts to be complete or useful.
