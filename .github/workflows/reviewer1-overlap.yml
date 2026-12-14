@@ -1,0 +1,36 @@
+name: Reviewer 1 quick overlap analysis
+
+on:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer1-overlap.yml"
+      - "src/robustness/reviewer1_overlap_characterization.py"
+      - "data/processed/**"
+  workflow_dispatch:
+
+jobs:
+  overlap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout revision branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal dependencies
+        run: python -m pip install --upgrade pip pandas numpy
+
+      - name: Run overlap characterization
+        run: python src/robustness/reviewer1_overlap_characterization.py
+
+      - name: Upload reviewer results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer1-overlap-results
+          path: results/reviewer1/
+          if-no-files-found: error

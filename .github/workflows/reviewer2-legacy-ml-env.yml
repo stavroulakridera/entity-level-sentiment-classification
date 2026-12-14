@@ -1,0 +1,56 @@
+name: Reviewer 2 legacy ML environment check
+
+on:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer2-legacy-ml-env.yml"
+  workflow_dispatch:
+
+jobs:
+  legacy-ml:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout revision branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install legacy-compatible stack
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==1.26.4 pandas==2.2.3 scipy==1.12.0 scikit-learn==1.4.2
+
+      - name: Record environment
+        run: |
+          mkdir -p results/reviewer2/legacy_env
+          python --version | tee results/reviewer2/legacy_env/environment.txt
+          python - <<'PY' >> results/reviewer2/legacy_env/environment.txt
+          import numpy, pandas, scipy, sklearn
+          print("numpy", numpy.__version__)
+          print("pandas", pandas.__version__)
+          print("scipy", scipy.__version__)
+          print("scikit-learn", sklearn.__version__)
+          PY
+
+      - name: Run entity-aware ML baselines
+        run: |
+          python src/ml/naive_bayes_entity.py | tee results/reviewer2/legacy_env/mnb.log
+          cp results/tables/naive_bayes_entity_results.csv results/reviewer2/legacy_env/
+          python src/ml/logistic_regression_entity.py | tee results/reviewer2/legacy_env/lr.log
+          cp results/tables/logistic_regression_entity_results.csv results/reviewer2/legacy_env/
+          python src/ml/linear_svm_entity.py | tee results/reviewer2/legacy_env/svm.log
+          cp results/tables/linear_svm_entity_results.csv results/reviewer2/legacy_env/
+          python src/ml/sgd_entity.py | tee results/reviewer2/legacy_env/sgd.log
+          cp results/tables/sgd_entity_results.csv results/reviewer2/legacy_env/
+
+      - name: Upload legacy environment results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer2-legacy-ml-env-results
+          path: results/reviewer2/legacy_env/
+          if-no-files-found: error

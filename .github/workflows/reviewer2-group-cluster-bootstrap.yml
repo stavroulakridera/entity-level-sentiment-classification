@@ -1,0 +1,46 @@
+name: Reviewer 2 group cluster bootstrap
+
+on:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer2-group-cluster-bootstrap.yml"
+      - "src/statistical_evaluation/reviewer2_group_cluster_bootstrap.py"
+  workflow_dispatch:
+
+jobs:
+  cluster-bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn
+
+      - name: Extract historical group-disjoint predictions
+        run: |
+          mkdir -p results/reviewer2/group_predictions
+          REF=54726a92fc6def4ffe3e3b718a0d96f52fbc51de
+          for f in group_linear_svm_entity_predictions.csv group_dnn_entity_predictions.csv group_cnn_entity_predictions.csv group_qwen_few_shot_predictions.csv; do
+            git show "$REF:results/tables/$f" > "results/reviewer2/group_predictions/$f"
+          done
+
+      - name: Run Tweet-ID cluster bootstrap
+        run: |
+          python src/statistical_evaluation/reviewer2_group_cluster_bootstrap.py             --input-dir results/reviewer2/group_predictions             --out results/reviewer2/group_cluster_bootstrap
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer2-group-cluster-bootstrap
+          path: results/reviewer2/group_cluster_bootstrap/
+          if-no-files-found: error
