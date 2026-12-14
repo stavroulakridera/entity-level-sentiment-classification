@@ -1,0 +1,45 @@
+name: Reviewer group-aware DNN CNN five seeds
+
+on:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer-group-neural-5seeds.yml"
+  workflow_dispatch:
+
+jobs:
+  neural-five-seeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout revision branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==2.5.2 pandas==3.0.5 scipy==1.18.1 scikit-learn==1.9.0 tensorflow==2.21.0
+
+      - name: Run five-seed group-aware DNN and CNN
+        run: |
+          python src/robustness/run_group_neural_5seeds.py --model all | tee reviewer_group_neural.log
+
+      - name: Collect outputs
+        run: |
+          mkdir -p results/reviewer2/group_neural_5seeds
+          cp reviewer_group_neural.log results/reviewer2/group_neural_5seeds/
+          cp results/tables/group_dnn_entity_groupaware_5seeds_*.csv results/reviewer2/group_neural_5seeds/ || true
+          cp results/tables/group_cnn_entity_groupaware_5seeds_*.csv results/reviewer2/group_neural_5seeds/ || true
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer-group-neural-5seeds
+          path: results/reviewer2/group_neural_5seeds/
+          if-no-files-found: error
