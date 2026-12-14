@@ -1,0 +1,47 @@
+name: Reviewer 2 entity-conditioning paired tests
+
+on:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer2-entity-conditioning-stats.yml"
+      - "src/statistical_evaluation/reviewer2_entity_conditioning_stats.py"
+  workflow_dispatch:
+
+jobs:
+  paired-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout revision branch with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pandas numpy scipy
+
+      - name: Extract historical five-seed result CSVs
+        run: |
+          mkdir -p results/reviewer2/historical_5seed
+          REF=54726a92fc6def4ffe3e3b718a0d96f52fbc51de
+          for model in dnn cnn lstm gru bilstm bert roberta; do
+            git show "$REF:results/tables/${model}_tweet_only_5seeds_results.csv" > "results/reviewer2/historical_5seed/${model}_tweet_only_5seeds_results.csv"
+            git show "$REF:results/tables/${model}_entity_5seeds_results.csv" > "results/reviewer2/historical_5seed/${model}_entity_5seeds_results.csv"
+          done
+
+      - name: Run paired tests
+        run: |
+          python src/statistical_evaluation/reviewer2_entity_conditioning_stats.py             --input-dir results/reviewer2/historical_5seed             --out results/reviewer2/entity_conditioning_stats
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer2-entity-conditioning-stats
+          path: results/reviewer2/entity_conditioning_stats/
+          if-no-files-found: error
