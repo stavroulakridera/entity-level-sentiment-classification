@@ -1,0 +1,58 @@
+name: Reviewer 2 ML reproducibility check
+
+on:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer2-ml-repro.yml"
+  workflow_dispatch:
+
+jobs:
+  ml-repro:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout revision branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==2.5.2 pandas==3.0.5 scipy==1.18.1 scikit-learn==1.9.0
+
+      - name: Record environment
+        run: |
+          mkdir -p results/reviewer2
+          python --version | tee results/reviewer2/environment.txt
+          python - <<'PY' >> results/reviewer2/environment.txt
+          import numpy, pandas, scipy, sklearn
+          print("numpy", numpy.__version__)
+          print("pandas", pandas.__version__)
+          print("scipy", scipy.__version__)
+          print("scikit-learn", sklearn.__version__)
+          PY
+
+      - name: Run original entity-aware ML baselines
+        run: |
+          python src/ml/naive_bayes_entity.py | tee results/reviewer2/mnb_original.log
+          python src/ml/logistic_regression_entity.py | tee results/reviewer2/lr_original.log
+          python src/ml/linear_svm_entity.py | tee results/reviewer2/svm_original.log
+          python src/ml/sgd_entity.py | tee results/reviewer2/sgd_original.log
+
+      - name: Run controlled overlap analysis
+        run: |
+          python src/robustness/run_controlled_overlap.py --out results/reviewer2/controlled_overlap | tee results/reviewer2/controlled_overlap.log
+
+      - name: Upload reproducibility results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer2-ml-repro-results
+          path: |
+            results/reviewer2/
+            results/tables/
+          if-no-files-found: error
