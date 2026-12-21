@@ -1,0 +1,146 @@
+name: Reviewer 2 BERT RoBERTa native-pair five seeds
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - reviewer1-revision
+    paths:
+      - ".github/workflows/reviewer2-transformer-native-pair-5seeds.yml"
+
+jobs:
+  transformer-seed:
+    name: ${{ matrix.model }} seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [bert, roberta]
+        seed: [42, 52, 62, 72, 82]
+
+    env:
+      REVIEWER_SEEDS: ${{ matrix.seed }}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TOKENIZERS_PARALLELISM: "false"
+
+    steps:
+      - name: Checkout revision branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned Transformer dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            numpy==2.5.2 \
+            pandas==3.0.5 \
+            scipy==1.18.1 \
+            scikit-learn==1.9.0 \
+            torch==2.14.0 \
+            transformers==5.17.0 \
+            datasets==5.0.1 \
+            accelerate==1.15.0
+
+      - name: Run BERT seed
+        if: matrix.model == 'bert'
+        run: |
+          python src/robustness/group_bert_entity_5seeds.py | tee transformer_run.log
+
+      - name: Run RoBERTa seed
+        if: matrix.model == 'roberta'
+        run: |
+          python src/robustness/group_roberta_entity_5seeds.py | tee transformer_run.log
+
+      - name: Collect seed output
+        run: |
+          mkdir -p artifact
+          cp transformer_run.log artifact/
+          cp results/tables/group_${{ matrix.model }}_entity_5seeds_results.csv artifact/
+          cp results/tables/group_${{ matrix.model }}_entity_5seeds_predictions.csv artifact/
+          cp results/tables/group_${{ matrix.model }}_entity_5seeds_summary.csv artifact/
+
+      - name: Upload seed output
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer2-${{ matrix.model }}-seed-${{ matrix.seed }}
+          path: artifact/
+          if-no-files-found: error
+
+  aggregate:
+    name: Aggregate five-seed Transformer results
+    needs: transformer-seed
+    runs-on: ubuntu-latest
+    if: always() && needs.transformer-seed.result == 'success'
+
+    steps:
+      - name: Download seed artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reviewer2-*
+          path: collected
+          merge-multiple: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install pandas
+        run: python -m pip install pandas==3.0.5
+
+      - name: Aggregate results
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+
+          out = Path("results/reviewer2/transformer_native_pair")
+          out.mkdir(parents=True, exist_ok=True)
+
+          for model in ("bert", "roberta"):
+              files = sorted(Path("collected").glob(
+                  f"reviewer2-{model}-seed-*/group_{model}_entity_5seeds_results.csv"
+              ))
+              if len(files) != 5:
+                  raise RuntimeError(f"{model}: expected 5 seed files, found {len(files)}")
+
+              df = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
+              df = df.sort_values("Seed").reset_index(drop=True)
+
+              expected = [42, 52, 62, 72, 82]
+              if df["Seed"].astype(int).tolist() != expected:
+                  raise RuntimeError(
+                      f"{model}: unexpected seed set {df['Seed'].tolist()}"
+                  )
+
+              metrics = ["Accuracy", "Macro F1", "Balanced Accuracy", "MCC"]
+              summary = pd.DataFrame({
+                  "Metric": metrics,
+                  "Mean": [df[m].mean() for m in metrics],
+                  "Std": [df[m].std(ddof=1) for m in metrics],
+              })
+
+              df.to_csv(
+                  out / f"group_{model}_native_pair_5seeds_results.csv",
+                  index=False
+              )
+              summary.to_csv(
+                  out / f"group_{model}_native_pair_5seeds_summary.csv",
+                  index=False
+              )
+
+              print(f"\n{model.upper()} FIVE-SEED SUMMARY")
+              print(summary.to_string(index=False))
+          PY
+
+      - name: Upload aggregated results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer2-transformer-native-pair-5seeds-final
+          path: results/reviewer2/transformer_native_pair/
+          if-no-files-found: error
