@@ -33,7 +33,7 @@ from transformers import (
 
 MODEL_NAME = "roberta-base"
 
-SEEDS = [42, 52, 62, 72, 82]
+SEEDS = [int(x.strip()) for x in os.environ.get("REVIEWER_SEEDS", "42,52,62,72,82").split(",") if x.strip()]
 SPLIT_SEED = 42
 
 MAX_LENGTH = 128
@@ -92,18 +92,11 @@ if set(train_df["Tweet_ID"]) & set(test_df["Tweet_ID"]):
     raise RuntimeError("External Tweet_ID groups overlap")
 if set(train_df["Tweet"].astype(str)) & set(test_df["Tweet"].astype(str)):
     raise RuntimeError("External exact tweet texts overlap")
-for frame in (train_df, test_df):
-    frame["Entity_Tweet"] = (
-        frame["Entity"].astype(str).str.strip()
-        + " [SEP] " + frame["Tweet"].astype(str).str.strip()
-    )
-
 required_columns = [
     "Tweet_ID",
     "Entity",
     "Sentiment",
-    "Tweet",
-    "Entity_Tweet"
+    "Tweet"
 ]
 
 for column in required_columns:
@@ -230,44 +223,21 @@ tokenizer = AutoTokenizer.from_pretrained(
 # 7. CREATE DATASETS
 # =========================================================
 
-train_dataset = Dataset.from_dict({
+# Entity and Tweet are encoded as a true sequence pair. Each tokenizer
+# therefore inserts its own native special tokens instead of receiving
+# a literal "[SEP]" string in the raw text.
 
-    "text":
-        internal_train_df[
-            "Entity_Tweet"
-        ].astype(str).tolist(),
+def make_dataset(frame):
+    return Dataset.from_dict({
+        "entity": frame["Entity"].astype(str).str.strip().tolist(),
+        "tweet": frame["Tweet"].astype(str).str.strip().tolist(),
+        "label": frame["label"].tolist(),
+    })
 
-    "label":
-        internal_train_df[
-            "label"
-        ].tolist()
-})
 
-dev_dataset = Dataset.from_dict({
-
-    "text":
-        dev_df[
-            "Entity_Tweet"
-        ].astype(str).tolist(),
-
-    "label":
-        dev_df[
-            "label"
-        ].tolist()
-})
-
-test_dataset = Dataset.from_dict({
-
-    "text":
-        test_model_df[
-            "Entity_Tweet"
-        ].astype(str).tolist(),
-
-    "label":
-        test_model_df[
-            "label"
-        ].tolist()
-})
+train_dataset = make_dataset(internal_train_df)
+dev_dataset = make_dataset(dev_df)
+test_dataset = make_dataset(test_model_df)
 
 
 # =========================================================
@@ -275,9 +245,9 @@ test_dataset = Dataset.from_dict({
 # =========================================================
 
 def tokenize_function(batch):
-
     return tokenizer(
-        batch["text"],
+        batch["entity"],
+        batch["tweet"],
         truncation=True,
         padding="max_length",
         max_length=MAX_LENGTH
@@ -302,15 +272,15 @@ test_dataset = test_dataset.map(
 )
 
 train_dataset = train_dataset.remove_columns(
-    ["text"]
+    ["entity", "tweet"]
 )
 
 dev_dataset = dev_dataset.remove_columns(
-    ["text"]
+    ["entity", "tweet"]
 )
 
 test_dataset = test_dataset.remove_columns(
-    ["text"]
+    ["entity", "tweet"]
 )
 
 train_dataset.set_format(
