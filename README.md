@@ -151,3 +151,7 @@ The Colab notebook prunes each completed seed/condition's own checkpoints only a
 ## Supervisor handoff
 
 For an independent university GPU run, use the [supervisor quick-start guide](docs/SUPERVISOR_GPU_HANDOFF.md), the isolated Transformer-only requirements and the preflight launcher. The guide distinguishes verified DNN findings from pending Transformer results. It does not alter the five-seed training protocol.
+
+## Both-reviewer analysis handoff
+
+See [revision analysis commands](docs/REVIEWER_ANALYSIS_HANDOFF.md) for strict post-processing of complete five-seed GPU and neural predictions, paired Tweet-ID-cluster intervals and reproducible CSV/LaTeX tables. See the [Reviewer 2 internal tracker](docs/REVIEWER2_RESPONSE.md) for remaining author decisions and experimental work. The optional shared-prompt LLM grid is separate from historical results; no pending numerical result is claimed.
