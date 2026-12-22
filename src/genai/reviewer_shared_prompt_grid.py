@@ -8,7 +8,10 @@ import time
 import pandas as pd
 import requests
 from sklearn.metrics import accuracy_score, f1_score
-from controlled_few_shot_comparison import MODELS, LABELS, normalize_label, inference
+if __package__:
+    from .controlled_few_shot_comparison import MODELS, LABELS, normalize_label, inference
+else:
+    from controlled_few_shot_comparison import MODELS, LABELS, normalize_label, inference
 
 ROOT=Path(__file__).resolve().parents[2]
 STRATEGIES=('zero_shot','few_shot','reasoning')

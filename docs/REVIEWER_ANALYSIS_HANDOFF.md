@@ -32,3 +32,7 @@ The pilot is explicitly marked and must not enter manuscript full-result tables.
 - Complete the separate controlled-overlap Transformer runs; do not conflate their fixed model seed with the five removal seeds or the five-seed group protocol.
 - Reconcile rerun discrepancies, decide the LLM protocol, collect independent human annotations where required, revise manuscript and response letter.
 - Keep generated results private/untracked and preserve all historical results. No main-branch merge without approval.
+
+## Local code checks (22 December 2026)
+
+All 11 unit tests in the revision source set passed locally (group split, metric recalculation, prompt handling, five-seed reporting and mocked LLM inference). An end-to-end report with synthetic 6,865-row data, four models, five seeds and 2,000 cluster resamples also passed; those artificial values are not experimental findings. No live Ollama inference or new GPU training was performed as part of these code-only checks. Run the tests again in the pinned university environment before final release.
