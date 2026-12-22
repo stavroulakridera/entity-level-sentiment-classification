@@ -67,6 +67,9 @@ for model, filename in [
     ("DNN / corrected group-aware dev", "group_dnn_entity_groupaware_predictions.csv"),
     ("CNN / corrected group-aware dev", "group_cnn_entity_groupaware_predictions.csv"),
     ("BERT / corrected group-aware dev", "group_bert_entity_5seeds_predictions.csv"),
+    ("RoBERTa / native pair group-aware dev", "group_roberta_entity_5seeds_predictions.csv"),
+    ("DNN / corrected group-aware dev five seeds", "group_dnn_entity_groupaware_5seeds_predictions.csv"),
+    ("CNN / corrected group-aware dev five seeds", "group_cnn_entity_groupaware_5seeds_predictions.csv"),
 ]:
     EXPERIMENTS.append((model, "group-disjoint", "Entity+Tweet", filename, 6865))
 

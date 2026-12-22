@@ -36,7 +36,7 @@ class TestSavedPredictionMetrics(unittest.TestCase):
         self.assertEqual(sum(x["Count"] for x in cm if x["Predicted"] == INVALID), 2)
 
     def test_manuscript_experiment_coverage(self):
-        self.assertEqual(len(EXPERIMENTS), 40)
+        self.assertEqual(len(EXPERIMENTS), 43)
         self.assertTrue(any("group_bert_entity_5seeds" in row[3] for row in EXPERIMENTS))
         self.assertTrue(any("genai_few_shot_ollama" in row[3] for row in EXPERIMENTS))
 

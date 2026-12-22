@@ -141,3 +141,9 @@ These scripts work from **locally generated predictions**. The metrics script su
 Only **source code, data inputs, prompt templates, tests and documentation** are committed. Outputs under `results/` are ignored by Git and are optional for users of the repository. GitHub Actions runs lightweight syntax, split and schema checks; it does **not** run computationally expensive training or Ollama inference.
 
 The original experiment code is preserved in Git history. No numerical manuscript results are asserted from the existence of a script.
+
+## Revision GPU execution and resumable training
+
+Use [the Colab notebook](notebooks/reviewer_gpu_resume.ipynb) on a free GPU or run `python src/robustness/run_reviewer_gpu.py --persistent-root /path/to/persistent/storage --model all` on a CUDA/MPS workstation with the pinned Transformer stack. The runner validates all five seeds against the original frozen test cohort and saves outputs per commit. Keep checkpoint storage private; no model weights are committed. Allow several GB of space per active seed. The code saves every 500 steps and at epochs without changing the model, splits, seed, batch size, learning rate, number of epochs or best-model selection. Resume restores optimizer, scheduler and RNG states. Fresh GPU results may differ numerically from CPU results; record hardware/software versions. Training time after a resumed call measures that call, not the complete cumulative duration. Controlled-overlap Transformer runs retain their historical concatenation encoding and are explicitly distinct from native-pair runs.
+
+The Colab notebook prunes each completed seed/condition's own checkpoints only after its result files are persisted and validated; interrupted work retains checkpoints. Omit the pruning options on a workstation if you want to retain trained weights.

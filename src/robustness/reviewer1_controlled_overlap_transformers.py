@@ -16,6 +16,10 @@ Examples:
 """
 from pathlib import Path
 import argparse
+import os
+import json
+import shutil
+from reviewer_checkpoint import checkpoint_root, PeriodicCheckpoint, prepare_resume
 import gc
 import random
 import time
@@ -38,7 +42,7 @@ from transformers import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE_OUT = ROOT / "results" / "reviewer1"
+BASE_OUT = Path(os.environ.get("REVIEWER_CONTROLLED_OUTPUT", str(ROOT / "results" / "reviewer1"))).resolve()
 BASE_OUT.mkdir(parents=True, exist_ok=True)
 
 MODELS = {
@@ -148,7 +152,7 @@ def clear_memory():
 
 def run_one(model_key, model_name, display_name, condition, removal_seed, frame):
     out = BASE_OUT / f"controlled_overlap_{model_key}"
-    checkpoints = out / "checkpoints" / f"{condition}_{removal_seed}"
+    checkpoints = Path(checkpoint_root(str(out))) / "checkpoints" / f"{condition}_{removal_seed}"
     out.mkdir(parents=True, exist_ok=True)
     checkpoints.mkdir(parents=True, exist_ok=True)
 
@@ -198,7 +202,7 @@ def run_one(model_key, model_name, display_name, condition, removal_seed, frame)
         load_best_model_at_end=True,
         metric_for_best_model="macro_f1",
         greater_is_better=True,
-        save_total_limit=1,
+        save_total_limit=3,
         seed=MODEL_SEED,
         data_seed=MODEL_SEED,
         report_to="none",
@@ -211,10 +215,14 @@ def run_one(model_key, model_name, display_name, condition, removal_seed, frame)
         eval_dataset=dev_ds,
         processing_class=tokenizer,
         compute_metrics=compute_metrics,
+        callbacks=[PeriodicCheckpoint()],
     )
 
     start = time.perf_counter()
-    trainer.train()
+    resume = prepare_resume(trainer, checkpoints, __file__,
+        [ROOT / 'data/processed/entity_tweet_train.csv', ROOT / 'data/processed/entity_tweet_validation.csv'],
+        dict(model=model_name, condition=condition, removal_seed=removal_seed, seed=MODEL_SEED, split_seed=SPLIT_SEED, epochs=EPOCHS, batch=BATCH_SIZE, max_length=MAX_LENGTH, lr=LEARNING_RATE, protocol='legacy_concat'))
+    trainer.train(resume_from_checkpoint=resume)
     training_seconds = time.perf_counter() - start
 
     output = trainer.predict(test_ds)
@@ -306,12 +314,30 @@ for model_key in selected:
 
     rows, preds = [], []
     for condition, removal_seed, frame in conditions:
-        row, pred = run_one(
-            model_key, model_name, display_name,
-            condition, removal_seed, frame
-        )
+        # Persist completed conditions separately; no partial condition enters the summary.
+        unit = out / "completed" / f"{condition}_{removal_seed}"
+        unit.mkdir(parents=True, exist_ok=True)
+        record = unit / "result.json"
+        predfile = unit / "predictions.csv"
+        if record.exists() and predfile.exists() and os.environ.get("REVIEWER_RESUME") == "1":
+            row = json.loads(record.read_text())
+            pred = pd.read_csv(predfile)
+            if (len(pred) != len(test) or not np.array_equal(pred["tweet_id"].to_numpy(), test["Tweet_ID"].to_numpy())
+                    or not np.array_equal(pred["true"].astype(str).to_numpy(), true_labels)
+                    or row["condition"] != condition or row["removal_seed"] != removal_seed):
+                raise RuntimeError(f"Invalid cached condition {unit}")
+        else:
+            row, pred = run_one(model_key, model_name, display_name, condition, removal_seed, frame)
+            pred.to_csv(predfile, index=False)
+            temp = record.with_suffix(".tmp")
+            temp.write_text(json.dumps(row, default=lambda x: x.item()))
+            temp.replace(record)
         rows.append(row)
         preds.append(pred)
+        if os.environ.get('REVIEWER_PRUNE_COMPLETED') == '1':
+            own_checkpoint = Path(checkpoint_root(str(out))) / 'checkpoints' / f'{condition}_{removal_seed}'
+            if own_checkpoint.is_dir():
+                shutil.rmtree(own_checkpoint)
 
     metrics = pd.DataFrame(rows)
     predictions = pd.concat(preds, ignore_index=True)

@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from reviewer_checkpoint import checkpoint_root, PeriodicCheckpoint, prepare_resume
 from group_split_utils import group_aware_train_dev_split
 from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import (
@@ -41,7 +42,7 @@ BATCH_SIZE = 16
 EPOCHS = 3
 LEARNING_RATE = 2e-5
 
-OUTPUT_DIR = "results/group_bert_checkpoints"
+OUTPUT_DIR = checkpoint_root("results/group_bert_checkpoints")
 
 os.makedirs(
     "results/tables",
@@ -414,8 +415,7 @@ for run_number, seed in enumerate(
         greater_is_better=
             True,
 
-        save_total_limit=
-            1,
+        save_total_limit=3,
 
         seed=
             seed,
@@ -443,7 +443,8 @@ for run_number, seed in enumerate(
             tokenizer,
 
         compute_metrics=
-            compute_metrics
+            compute_metrics,
+        callbacks=[PeriodicCheckpoint()]
     )
 
     # -----------------------------------------------------
@@ -452,7 +453,10 @@ for run_number, seed in enumerate(
 
     start_training = time.perf_counter()
 
-    trainer.train()
+    resume = prepare_resume(trainer, run_output_dir, __file__,
+        ['data/group_disjoint/group_train.csv', 'data/group_disjoint/group_test.csv'],
+        dict(model=MODEL_NAME, seed=seed, split_seed=SPLIT_SEED, epochs=EPOCHS, batch=BATCH_SIZE, max_length=MAX_LENGTH, lr=LEARNING_RATE, protocol='native_pair'))
+    trainer.train(resume_from_checkpoint=resume)
 
     training_time = (
         time.perf_counter()

@@ -1,0 +1,43 @@
+name: Reviewer 1 controlled overlap DNN
+on:
+  push:
+    branches: [reviewer1-revision]
+    paths: ['.github/workflows/reviewer1-controlled-dnn.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controlled-dnn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies
+        run: python -m pip install numpy==2.5.2 pandas==3.0.5 scipy==1.18.1 scikit-learn==1.9.0 tensorflow==2.21.0
+      - name: Run controlled overlap
+        run: python src/robustness/reviewer1_controlled_overlap_dnn.py
+      - name: Verify complete outputs
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          p=Path('results/reviewer1/controlled_overlap_dnn')
+          m=pd.read_csv(p/'metrics.csv')
+          d=pd.read_csv(p/'predictions.csv')
+          assert len(m)==7 and len(d)==7000
+          assert set(m.condition)=={'full','purged','matched_random_removal'}
+          assert (d.groupby(['condition','removal_seed']).size()==1000).all()
+          assert len(pd.read_csv(p/'paired_bootstrap.csv'))==1
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewer1-controlled-dnn
+          path: results/reviewer1/controlled_overlap_dnn/
+          if-no-files-found: error
+          retention-days: 7
