@@ -145,3 +145,19 @@ After numerical results are finalized:
 - reduce repeated reporting of values already visible in tables;
 - emphasize what each analysis changes about the reliability/generalization
   conclusion.
+
+## 11. Execution status — 22 December 2026
+
+- Controlled-overlap DNN: [Actions run 50971994722](https://github.com/stavroulakridera/entity-level-sentiment-classification/actions/runs/50971994722), successful. Artifact `reviewer1-controlled-dnn`, ID 17511940848, includes metrics, summary, predictions and paired bootstrap. Independently checked 7 conditions, 1,000 identical labeled evaluation rows per condition, and recomputed accuracy and macro-F1 from all 7,000 predictions.
+
+| Condition | Accuracy | Macro-F1 |
+|---|---:|---:|
+| Full | 0.976 | 0.976345 |
+| Matched random removal (mean, five removal seeds) | 0.974 | 0.974417 |
+| Purged | 0.557 | 0.544129 |
+
+The matched-control mean minus purged macro-F1 is 0.430288 (paired instance bootstrap 95% CI 0.400761–0.460646; 2,000 resamples). The training/model seed is fixed at 42 for this controlled comparison; the five removal seeds are distinct from the five training seeds in the group-disjoint protocol. Do not frame this as evidence of external LLM pretraining exposure.
+
+- Code verification: [Actions run 50972000918](https://github.com/stavroulakridera/entity-level-sentiment-classification/actions/runs/50972000918), successful (compilation, group splits, metric logic, frozen input checks).
+- Group-disjoint BERT/RoBERTa and controlled-overlap Transformers: GPU execution remains pending at this recorded status. The Colab notebook is resumable and uses the frozen data and existing training parameters.
+- Final manuscript tables, paired statistical analysis and reviewer response remain open until validated outputs are available. No merge to main.
