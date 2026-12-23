@@ -1,20 +1,13 @@
 name: Reviewer 1 quick overlap analysis
 
 on:
-  push:
-    branches:
-      - reviewer1-revision
-    paths:
-      - ".github/workflows/reviewer1-overlap.yml"
-      - "src/robustness/reviewer1_overlap_characterization.py"
-      - "data/processed/**"
   workflow_dispatch:
 
 jobs:
   overlap:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout revision branch
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python

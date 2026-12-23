@@ -1,11 +1,6 @@
 name: Reviewer group-aware DNN CNN five seeds
 
 on:
-  push:
-    branches:
-      - reviewer1-revision
-    paths:
-      - ".github/workflows/reviewer-group-neural-5seeds.yml"
   workflow_dispatch:
 
 jobs:
@@ -13,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - name: Checkout revision branch
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python

@@ -46,7 +46,7 @@ Historical duplicate source files have been removed from the working tree; previ
 
 ## Setup
 
-Execute from the **repository root** in a Python 3.13 environment:
+Execute from the **repository root** in the Python environment specified for the experiment:
 
 ```bash
 python -m venv .venv
@@ -104,54 +104,46 @@ The original few-shot protocols differ: Llama draws one example per sentiment cl
 
 ## Generalization, overlap and robustness experiments
 
+The complete experiment-to-script reference is [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). The following commands reproduce the experiment protocols with local outputs:
+
 ```bash
-python src/robustness/tweet_id_leakage_audit.py
-python src/robustness/group_linear_svm_entity.py
+python src/robustness/reviewer1_overlap_characterization.py
+python src/robustness/run_controlled_overlap.py
+python src/robustness/reviewer1_controlled_overlap_dnn.py
+python src/robustness/reviewer1_controlled_overlap_transformers.py --model all
+python src/robustness/group_ml_evaluation.py
 python src/robustness/run_group_neural_5seeds.py --model all
 python src/robustness/group_bert_entity_5seeds.py
+python src/robustness/group_roberta_entity_5seeds.py
+python src/robustness/reviewer2_entity_disjoint_ml.py
 python src/robustness/group_qwen_few_shot_ollama.py
-python src/robustness/run_controlled_overlap.py
-```
-
-The revised DNN/CNN experiments use a Tweet-ID-disjoint internal train/development separation and the same fixed external group-disjoint test set. The five-seed runner collects DNN and CNN runs for seeds 42, 52, 62, 72, 82. The new BERT group-disjoint script uses the same external test and five-seed design.
-
-The controlled overlap analysis compares full training, Tweet-ID purging, and five class-count-matched random-removal controls on the same fixed validation cohort. It also evaluates four conventional classifiers across five Tweet-ID-disjoint cohorts, with an entity-only logistic regression and a majority-class reference. The runner saves split audits, metrics, predictions, paired bootstrap intervals and input/software provenance under `results/controlled_overlap/`. The reference execution uses Python 3.12.16 with the NumPy, pandas, SciPy and scikit-learn versions pinned in `requirements.txt`.
-
-**Important:** Standard held-out validation and group-disjoint testing use different test cohorts. Differences between their scores are *descriptive*, not causal estimates of leakage. The controlled fixed-cohort comparison addresses related training-example removal while matching training size and class counts. A local group-disjoint test does not establish anything about the external pretraining data of an LLM.
-
-## Additional controlled four-shot comparison
-
-```bash
 python src/genai/controlled_few_shot_comparison.py --model all
 ```
 
-This optional script uses **one identical four-shot prompt**, entity/text input, inference temperature and test set for Llama, Qwen and Gemma. The original LLM scripts and prompts are not changed. For a quick pilot, use `--model qwen --limit 20`; pilot outputs use separate `_pilot` filenames.
+The fixed evaluation cohorts remain unchanged. Conventional group-disjoint ML experiments use both input representations over five partitions, with five training seeds for Linear SVM, SGD and RF, and a single deterministic fit for MNB and LR. That runner also implements the alternative entity–text deduplication policy.
 
-## Post-experiment analysis
+The original and controlled-overlap Transformers use concatenated input; the group-disjoint Transformer scripts use native sentence-pair encoding. For resumable Transformer training, use [the GPU notebook](notebooks/reviewer_gpu_resume.ipynb) or `python src/robustness/run_reviewer_gpu.py --persistent-root /path/to/private/storage --model all`. The checkpoint validation procedure and recorded execution provenance are documented in [TRANSFORMER_CHECKPOINT_AUDIT.md](docs/TRANSFORMER_CHECKPOINT_AUDIT.md). Keep checkpoints private and record the actual executed configurations and output provenance.
+
+For the CPU group-ML and paired-statistics reference environment, use Python 3.12.16 and `environment/requirements-group-ml.txt` in a separate virtual environment. The full environment snapshots provide the other experiment dependencies. Run scripts from the repository root.
+
+## Statistical and error analyses
 
 ```bash
 python src/evaluation/recompute_class_metrics.py
 python src/statistical_evaluation/statistical_significance_analysis.py
+python src/statistical_evaluation/reviewer2_entity_conditioning_stats.py --input-dir results/tables --out results/entity_conditioning_stats
+python src/statistical_evaluation/paired_group_statistics.py
+python src/robustness/reviewer2_dataset_diagnostics.py
 ```
 
-These scripts work from **locally generated predictions**. The metrics script supports original and modern CSV layouts, separates LLM output validity from classification correctness, and counts invalid LLM responses as errors over the full test denominator.
+Human annotations are independently completed using the blinded sheet generated by the dataset diagnostics script. Keep the labels and hidden key local. Calculate agreement with:
+
+```bash
+python src/evaluation/human_annotation_agreement.py --annotations /path/to/completed.csv --key /path/to/key.csv
+```
+
+The paired group statistics require the generated ML, five-seed DNN/CNN, and single-run group Qwen predictions. See the experiment reference for the input paths and aggregation rules. No output is inferred from the presence of training code.
 
 ## Code and output policy
 
-Only **source code, data inputs, prompt templates, tests and documentation** are committed. Outputs under `results/` are ignored by Git and are optional for users of the repository. GitHub Actions runs lightweight syntax, split and schema checks; it does **not** run computationally expensive training or Ollama inference.
-
-The original experiment code is preserved in Git history. No numerical manuscript results are asserted from the existence of a script.
-
-## Revision GPU execution and resumable training
-
-Use [the Colab notebook](notebooks/reviewer_gpu_resume.ipynb) on a free GPU or run `python src/robustness/run_reviewer_gpu.py --persistent-root /path/to/persistent/storage --model all` on a CUDA/MPS workstation with the pinned Transformer stack. The runner validates all five seeds against the original frozen test cohort and saves outputs per commit. Keep checkpoint storage private; no model weights are committed. Allow several GB of space per active seed. The code saves every 500 steps and at epochs without changing the model, splits, seed, batch size, learning rate, number of epochs or best-model selection. Resume restores optimizer, scheduler and RNG states. Fresh GPU results may differ numerically from CPU results; record hardware/software versions. Training time after a resumed call measures that call, not the complete cumulative duration. Controlled-overlap Transformer runs retain their historical concatenation encoding and are explicitly distinct from native-pair runs.
-
-The Colab notebook prunes each completed seed/condition's own checkpoints only after its result files are persisted and validated; interrupted work retains checkpoints. Omit the pruning options on a workstation if you want to retain trained weights.
-
-## Supervisor handoff
-
-For an independent university GPU run, use the [supervisor quick-start guide](docs/SUPERVISOR_GPU_HANDOFF.md), the isolated Transformer-only requirements and the preflight launcher. The guide distinguishes verified DNN findings from pending Transformer results. It does not alter the five-seed training protocol.
-
-## Both-reviewer analysis handoff
-
-See [revision analysis commands](docs/REVIEWER_ANALYSIS_HANDOFF.md) for strict post-processing of complete five-seed GPU and neural predictions, paired Tweet-ID-cluster intervals and reproducible CSV/LaTeX tables. See the [Reviewer 2 internal tracker](docs/REVIEWER2_RESPONSE.md) for remaining author decisions and experimental work. The optional shared-prompt LLM grid is separate from historical results; no pending numerical result is claimed.
+The repository provides source code, public dataset inputs, prompt templates, tests, and technical documentation. Generated predictions, metrics, figures, logs and checkpoints remain local under ignored output paths. Git history retains earlier source versions. The smoke-test workflow checks syntax, input split integrity, and reporting logic without training models or running Ollama. Full training workflows are manually dispatched.

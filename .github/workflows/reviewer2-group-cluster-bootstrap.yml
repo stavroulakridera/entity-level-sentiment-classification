@@ -1,12 +1,6 @@
 name: Reviewer 2 group cluster bootstrap
 
 on:
-  push:
-    branches:
-      - reviewer1-revision
-    paths:
-      - ".github/workflows/reviewer2-group-cluster-bootstrap.yml"
-      - "src/statistical_evaluation/reviewer2_group_cluster_bootstrap.py"
   workflow_dispatch:
 
 jobs:

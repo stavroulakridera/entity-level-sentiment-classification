@@ -3,7 +3,7 @@ name: Research-code smoke tests
 on:
   pull_request:
   push:
-    branches: [main, audit/frontiers-reproducibility-20261118]
+    branches: [main]
 
 permissions:
   contents: read

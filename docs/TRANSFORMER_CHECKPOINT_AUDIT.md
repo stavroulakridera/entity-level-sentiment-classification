@@ -13,16 +13,7 @@ Training source commit `88c7fd20fbe6dad18864bb797a267485af66df1f` adds exact key
 Kaggle version 4 was submitted with two T4 GPUs (separate single-GPU seed shards: 42/52/62 and 72/82). The frozen split, native paired input, training hyperparameters, selection metric, seed set and external evaluation methodology are unchanged. The two shard directories are explicitly partial; only after completion and validation of all five seeds may they be aggregated. 
 ### Version 4 execution outcome (23 December 2026)
 
-[Private Kaggle version 4](https://www.kaggle.com/code/stavroulakridera/frontiers-entity-sentiment-reviewer-gpu-runs?scriptVersionId=386796379) finished successfully in 3h 22m 31s (two T4 GPUs). The logs record `SHARD_EXIT_STATUS {'gpu0': 0, 'gpu1': 0}` and `VERIFIED_FIVE_SEED_BERT`. All five training seeds have a strict checkpoint restoration message (201 tensors, including 50 mapped LayerNorm aliases) and a separate `VERIFIED_BEST_CHECKPOINT` message confirming the development metric. The built-in Trainer still emitted the original naming warning; the explicit strict restoration succeeded afterward, before test prediction. The frozen split integrity checks passed on both shards. The notebook reports 39 output files and verifies the aggregate contains all five fixed seeds and 6,865 predictions per seed. The raw prediction audit was completed subsequently (see below); independent full checkpoint file rehashing remains pending. Neither historical nor new raw results are committed to the public repository.
-
-## Remaining acceptance checks
-
-- [x] Inspect the version 4 logs for five verified checkpoint messages and successful exits from both GPU shards.
-- [x] Independently reconcile all prediction rows and recompute per-seed metrics (see below).
-- Validate the five archived checkpoint manifests and independently rehash the model files; compare the corrected BERT results with the original run and retain both privately.
-- Combine the verified BERT and RoBERTa outputs with the corrected DNN/CNN predictions; produce the full five-seed and Tweet_ID cluster bootstrap report.
-- Complete and reconcile separate controlled-overlap experiments, reviewer-specific requested analyses, LLM protocol decision, independent annotation where requested, and manuscript/rebuttal edits.
-- Do not upload raw prediction files or model checkpoints to the public repository. No merge to main without author approval.
+[Private Kaggle version 4](https://www.kaggle.com/code/stavroulakridera/frontiers-entity-sentiment-reviewer-gpu-runs?scriptVersionId=386796379) finished successfully in 3h 22m 31s (two T4 GPUs). The logs record `SHARD_EXIT_STATUS {'gpu0': 0, 'gpu1': 0}` and `VERIFIED_FIVE_SEED_BERT`. All five training seeds have a strict checkpoint restoration message (201 tensors, including 50 mapped LayerNorm aliases) and a separate `VERIFIED_BEST_CHECKPOINT` message confirming the development metric. The built-in Trainer still emitted the original naming warning; the explicit strict restoration succeeded afterward, before test prediction. The frozen split integrity checks passed on both shards. The notebook reports 39 output files and verifies the aggregate contains all five fixed seeds and 6,865 predictions per seed. The raw prediction audit was completed subsequently (see below); full checkpoint files were not independently rehashed. Neither historical nor new raw results are committed to the public repository.
 
 ## Independent prediction audit — 23 December 2026
 
@@ -48,4 +39,4 @@ Paired percentile bootstrap, 2,000 draws with replacement of Tweet_ID clusters, 
 
 Frozen test Git blob SHA: `0d1ca35655e1af53a845b3510eb03d7f7fe372b6`. Frozen test SHA-256: `37b2528c09abc369b758ad8e59acb7bc17f83dddbb13e74b89b7b4b66005c239`.
 
-This is a two-model interim report, not a four-model acceptance report. Remaining: corrected DNN/CNN artifact audit and integrated report, separate controlled-overlap BERT/RoBERTa executions, original reviewer-comment reconciliation and remaining manuscript/annotation/LLM decisions. No merge to main.
+This execution record pertains specifically to the native-pair BERT and RoBERTa runs described above. It is not a report of controlled overlap removal or of any other training execution. The prediction-derived scores must not be attributed to a different run.

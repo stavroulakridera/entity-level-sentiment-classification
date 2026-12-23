@@ -1,8 +1,5 @@
 name: Reviewer 1 controlled overlap DNN
 on:
-  push:
-    branches: [reviewer1-revision]
-    paths: ['.github/workflows/reviewer1-controlled-dnn.yml']
   workflow_dispatch:
 permissions:
   contents: read

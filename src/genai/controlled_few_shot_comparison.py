@@ -54,11 +54,8 @@ def evaluate(alias, data, pilot=False):
     rows = []
     for _, item in data.iterrows():
         start = time.perf_counter()
-        raw, error = "", ""
-        try:
-            raw = inference(MODELS[alias], build_prompt(item["Entity"], item["Tweet"]))
-        except (requests.RequestException, ValueError) as exc:
-            error = str(exc)
+        raw = inference(MODELS[alias], build_prompt(item["Entity"], item["Tweet"]))
+        error = ""
         label = normalize_label(raw)
         rows.append({
             "Tweet_ID": item["Tweet_ID"], "Entity": item["Entity"],

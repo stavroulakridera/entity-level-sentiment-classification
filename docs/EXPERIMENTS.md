@@ -62,6 +62,12 @@ Qwen and Gemma use fixed illustrative examples.
 | Qwen four-shot on group-disjoint cohort | `src/robustness/group_qwen_few_shot_ollama.py` |
 | Controlled Tweet-ID purging and class-count-matched random removal | `src/robustness/run_controlled_overlap.py` |
 | Five group-disjoint cohorts and entity-only/majority baselines | `src/robustness/run_controlled_overlap.py` |
+| Quantitative similarity and overlap distribution | `src/robustness/reviewer1_overlap_characterization.py` |
+| Controlled overlap DNN | `src/robustness/reviewer1_controlled_overlap_dnn.py` |
+| Controlled overlap BERT and RoBERTa | `src/robustness/reviewer1_controlled_overlap_transformers.py --model all` |
+| Five-seed group-disjoint RoBERTa | `src/robustness/group_roberta_entity_5seeds.py` |
+| All five group-disjoint ML models, both input conditions, five training seeds for stochastic models, deduplication sensitivity | `src/robustness/group_ml_evaluation.py` |
+| Entity-disjoint evaluation and entity-only/majority baselines | `src/robustness/reviewer2_entity_disjoint_ml.py` |
 | Controlled identical four-shot prompt across Llama/Qwen/Gemma | `src/genai/controlled_few_shot_comparison.py --model all` |
 
 The five-seed DNN/CNN runner passes `SENTIMENT_SEED` to the existing
@@ -77,8 +83,7 @@ resampled 90/10 Tweet-ID-disjoint cohorts (integer IDs, seeds 52, 62, 72, 82),
 including one-hot entity-only logistic regression and majority-class baselines.
 Outputs are written to `results/controlled_overlap/`; the paired bootstrap
 uses 2,000 joint test-row resamples and is conditional on the fitted models
-and sampled controls. The reference execution uses Python 3.12.16 and the
-core data-science package versions pinned in `requirements.txt`.
+and sampled controls. The CPU group-ML reference environment is specified in `environment/requirements-group-ml.txt`. Record the environment used for each experiment.
 
 ## Statistical and error analyses
 
@@ -89,6 +94,11 @@ core data-science package versions pinned in `requirements.txt`.
 | Bootstrap intervals and Holm-adjusted McNemar comparisons | `src/statistical_evaluation/statistical_significance_analysis.py` |
 | Paired Macro-F1 intervals for fixed-cohort overlap controls | `src/robustness/run_controlled_overlap.py` |
 | Representative per-class classification errors | `src/evaluation/export_class_errors.py` |
+| Group-disjoint cluster intervals and Holm-adjusted sign permutations | `src/statistical_evaluation/paired_group_statistics.py` |
+| Paired multi-seed entity-conditioning significance | `src/statistical_evaluation/reviewer2_entity_conditioning_stats.py` |
+| Dataset-quality diagnostics and blinded annotation sample | `src/robustness/reviewer2_dataset_diagnostics.py` |
+| Independent human annotation agreement and Cohen’s kappa | `src/evaluation/human_annotation_agreement.py` |
+| Five-seed neural/Transformer metric reconciliation | `src/evaluation/reviewer_group_report.py` |
 
 Statistics require locally generated row-level predictions as inputs.
 
@@ -101,3 +111,21 @@ measure of leakage. The fixed-cohort matched-removal comparison evaluates
 the contrast between related and unrelated training-row removal at equal
 training size and class counts. Results need not be published in GitHub for the
 experiment scripts to be complete or useful.
+
+## Generated prediction inputs for paired analyses
+
+Run the five-classifier group-ML evaluation, five-seed DNN/CNN runner,
+and Qwen group-disjoint inference before `paired_group_statistics.py`.
+The default prediction inputs are `results/group_ml/predictions.csv.gz`
+and `results/tables/group_{dnn,cnn}_entity_groupaware_5seeds_predictions.csv`
+and `results/tables/group_qwen_few_shot_predictions.csv`. The script
+validates identifiers and reference labels before paired analysis.
+The 2,000 cluster-bootstrap draws average metrics over fixed fitted
+seeds; the 20,000 sign permutations assess paired correctness with Holm
+correction across the six frozen comparisons. Macro-F1 intervals are
+unadjusted. Partition summaries average scores across seeds before
+calculating partition variability. No raw predictions are required in Git.
+
+The blinded annotation sample and reference key must be stored separately
+until annotation is complete. Agreement computation rejects incomplete
+labels, mismatched item identities and incorrect class counts.

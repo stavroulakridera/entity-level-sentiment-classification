@@ -1,18 +1,13 @@
 name: Reviewer 2 ML reproducibility check
 
 on:
-  push:
-    branches:
-      - reviewer1-revision
-    paths:
-      - ".github/workflows/reviewer2-ml-repro.yml"
   workflow_dispatch:
 
 jobs:
   ml-repro:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout revision branch
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python

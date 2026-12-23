@@ -1,19 +1,13 @@
 name: Reviewer 2 entity-conditioning paired tests
 
 on:
-  push:
-    branches:
-      - reviewer1-revision
-    paths:
-      - ".github/workflows/reviewer2-entity-conditioning-stats.yml"
-      - "src/statistical_evaluation/reviewer2_entity_conditioning_stats.py"
   workflow_dispatch:
 
 jobs:
   paired-tests:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout revision branch with history
+      - name: Checkout repository with history
         uses: actions/checkout@v4
         with:
           fetch-depth: 0

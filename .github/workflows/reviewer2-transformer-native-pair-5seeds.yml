@@ -2,11 +2,6 @@ name: Reviewer 2 BERT RoBERTa native-pair five seeds
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - reviewer1-revision
-    paths:
-      - ".github/workflows/reviewer2-transformer-native-pair-5seeds.yml"
 
 jobs:
   transformer-seed:
@@ -25,7 +20,7 @@ jobs:
       TOKENIZERS_PARALLELISM: "false"
 
     steps:
-      - name: Checkout revision branch
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
