@@ -6,6 +6,10 @@ on the external test set after a partial restoration.
 """
 from pathlib import Path
 import math
+import os
+import json
+import shutil
+import hashlib
 
 
 def normalize_checkpoint_keys(state, expected):
@@ -58,4 +62,17 @@ def restore_verified_best(trainer):
     observed = float(trainer.evaluate()["eval_macro_f1"])
     if not math.isclose(observed, float(best), abs_tol=1e-6, rel_tol=0):
         raise RuntimeError(f"Restored checkpoint development macro-F1 mismatch: {observed} vs {best}")
+    archive = os.environ.get("REVIEWER_VERIFIED_BEST_DIR")
+    if archive:
+        folder = Path(archive)
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / "verified_best.safetensors"
+        temporary = target.with_suffix(".tmp")
+        shutil.copy2(Path(checkpoint) / "model.safetensors", temporary)
+        temporary.replace(target)
+        with target.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        (folder / "verified_best.json").write_text(json.dumps({
+            "checkpoint": Path(checkpoint).name, "dev_macro_f1": observed,
+            "recorded_best_macro_f1": float(best), "sha256": digest}, indent=2) + "\n")
     print(f"VERIFIED_BEST_CHECKPOINT {checkpoint}: development macro-F1={observed:.10f}", flush=True)
