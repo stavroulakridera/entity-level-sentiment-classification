@@ -8,6 +8,7 @@ import pandas as pd
 import torch
 
 from reviewer_checkpoint import checkpoint_root, PeriodicCheckpoint, prepare_resume
+from reviewer_best_checkpoint import restore_exact, restore_verified_best
 from group_split_utils import group_aware_train_dev_split
 from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import (
@@ -456,7 +457,10 @@ for run_number, seed in enumerate(
     resume = prepare_resume(trainer, run_output_dir, __file__,
         ['data/group_disjoint/group_train.csv', 'data/group_disjoint/group_test.csv'],
         dict(model=MODEL_NAME, seed=seed, split_seed=SPLIT_SEED, epochs=EPOCHS, batch=BATCH_SIZE, max_length=MAX_LENGTH, lr=LEARNING_RATE, protocol='native_pair'))
+    if resume:
+        restore_exact(trainer.model, resume)
     trainer.train(resume_from_checkpoint=resume)
+    restore_verified_best(trainer)
 
     training_time = (
         time.perf_counter()
