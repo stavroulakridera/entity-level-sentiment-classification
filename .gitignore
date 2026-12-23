@@ -32,3 +32,10 @@ huggingface/
 !/results/.gitkeep
 /runs/
 /checkpoints/
+
+# Private manual annotation materials (do not publish)
+/annotations/
+**/human_annotations/
+**/human_reannotation*.csv
+**/conflicting_duplicate_annotations.csv
+/data/annotations/
