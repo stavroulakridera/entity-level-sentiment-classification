@@ -22,3 +22,29 @@ Kaggle version 4 was submitted with two T4 GPUs (separate single-GPU seed shards
 - Combine the verified BERT and RoBERTa outputs with the corrected DNN/CNN predictions; produce the full five-seed and Tweet_ID cluster bootstrap report.
 - Complete and reconcile separate controlled-overlap experiments, reviewer-specific requested analyses, LLM protocol decision, independent annotation where requested, and manuscript/rebuttal edits.
 - Do not upload raw prediction files or model checkpoints to the public repository. No merge to main without author approval.
+
+## Independent prediction audit — 23 December 2026
+
+Reacquired both aggregate prediction CSVs from the private Kaggle outputs (BERT v4, RoBERTa v3). Compared every row in each of the five seeds to the frozen test reference from source commit `88c7fd20fbe6dad18864bb797a267485af66df1f`, including Tweet_ID, Entity, Tweet and True_Label, in the original order; validated predicted labels and recomputed all metrics using `src/evaluation/reviewer_group_report.py`. Both files passed: 34,325 rows each, 68,650 predictions total, 6,865 test rows per seed, 1,227 Tweet_ID clusters. The corrected BERT and historical eligible RoBERTa summaries match their reported metrics.
+
+| Model | Accuracy (mean ± sample SD) | Macro-F1 | Macro-precision | Macro-recall / balanced accuracy | MCC |
+|---|---:|---:|---:|---:|---:|
+| BERT | 0.652819 ± 0.005610 | 0.634254 ± 0.004554 | 0.638588 ± 0.005851 | 0.632427 ± 0.004597 | 0.529042 ± 0.007528 |
+| RoBERTa | 0.669716 ± 0.007520 | 0.653068 ± 0.007284 | 0.655432 ± 0.007789 | 0.652032 ± 0.007681 | 0.552377 ± 0.010464 |
+
+| Model | Negative F1 | Neutral F1 | Positive F1 | Irrelevant F1 |
+|---|---:|---:|---:|---:|
+| BERT | 0.743089 ± 0.005168 | 0.593349 ± 0.010965 | 0.672365 ± 0.011058 | 0.528214 ± 0.007490 |
+| RoBERTa | 0.758117 ± 0.005953 | 0.607671 ± 0.011082 | 0.685909 ± 0.015432 | 0.560574 ± 0.017774 |
+
+| Model / contrast | Macro-F1 estimate [95% CI] | Accuracy estimate [95% CI] |
+|---|---|---|
+| BERT | 0.634254 [0.612171, 0.655790] | 0.652819 [0.631620, 0.673344] |
+| RoBERTa | 0.653068 [0.631872, 0.674565] | 0.669716 [0.649257, 0.691010] |
+| RoBERTa minus BERT | 0.018814 [0.006812, 0.031208] | 0.016897 [0.005134, 0.028770] |
+
+Paired percentile bootstrap, 2,000 draws with replacement of Tweet_ID clusters, fixed bootstrap seed 20261214, shared resampling across both models and five fitted training seeds. Intervals are conditional on fitted models and do not account for training-seed population uncertainty or multiplicity. Distinguish from the separately designed controlled overlap-removal experiments. The independent checkpoint file hash verification is not complete (full model files were not retrieved); the GPU logs establish successful strict restoration and development verification. Raw predictions remain private; the browser-rendered CSV export was row-validated but not asserted to be byte-identical to Kaggle source files.
+
+Frozen test Git blob SHA: `0d1ca35655e1af53a845b3510eb03d7f7fe372b6`. Frozen test SHA-256: `37b2528c09abc369b758ad8e59acb7bc17f83dddbb13e74b89b7b4b66005c239`.
+
+This is a two-model interim report, not a four-model acceptance report. Remaining: corrected DNN/CNN artifact audit and integrated report, separate controlled-overlap BERT/RoBERTa executions, original reviewer-comment reconciliation and remaining manuscript/annotation/LLM decisions. No merge to main.
