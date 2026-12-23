@@ -20,6 +20,7 @@ import os
 import json
 import shutil
 from reviewer_checkpoint import checkpoint_root, PeriodicCheckpoint, prepare_resume
+from reviewer_best_checkpoint import restore_exact, restore_verified_best
 import gc
 import random
 import time
@@ -222,7 +223,23 @@ def run_one(model_key, model_name, display_name, condition, removal_seed, frame)
     resume = prepare_resume(trainer, checkpoints, __file__,
         [ROOT / 'data/processed/entity_tweet_train.csv', ROOT / 'data/processed/entity_tweet_validation.csv'],
         dict(model=model_name, condition=condition, removal_seed=removal_seed, seed=MODEL_SEED, split_seed=SPLIT_SEED, epochs=EPOCHS, batch=BATCH_SIZE, max_length=MAX_LENGTH, lr=LEARNING_RATE, protocol='legacy_concat'))
+    if resume:
+        restore_exact(trainer.model, resume)
     trainer.train(resume_from_checkpoint=resume)
+    # Require exact dev-selected restoration before the external test.
+    # Retain hashes and a model per condition if archival is enabled.
+    archive_root = os.environ.get("REVIEWER_CONTROLLED_VERIFIED_DIR")
+    previous_archive = os.environ.pop("REVIEWER_VERIFIED_BEST_DIR", None)
+    if archive_root:
+        os.environ["REVIEWER_VERIFIED_BEST_DIR"] = str(
+            Path(archive_root) / model_key / f"{condition}_{removal_seed}"
+        )
+    try:
+        restore_verified_best(trainer)
+    finally:
+        os.environ.pop("REVIEWER_VERIFIED_BEST_DIR", None)
+        if previous_archive is not None:
+            os.environ["REVIEWER_VERIFIED_BEST_DIR"] = previous_archive
     training_seconds = time.perf_counter() - start
 
     output = trainer.predict(test_ds)
@@ -231,6 +248,7 @@ def run_one(model_key, model_name, display_name, condition, removal_seed, frame)
 
     row = {
         "model": display_name,
+        "verified_best_checkpoint": True,
         "condition": condition,
         "removal_seed": removal_seed,
         "model_seed": MODEL_SEED,
@@ -324,7 +342,8 @@ for model_key in selected:
             pred = pd.read_csv(predfile)
             if (len(pred) != len(test) or not np.array_equal(pred["tweet_id"].to_numpy(), test["Tweet_ID"].to_numpy())
                     or not np.array_equal(pred["true"].astype(str).to_numpy(), true_labels)
-                    or row["condition"] != condition or row["removal_seed"] != removal_seed):
+                    or row["condition"] != condition or row["removal_seed"] != removal_seed
+                    or row.get("verified_best_checkpoint") is not True):
                 raise RuntimeError(f"Invalid cached condition {unit}")
         else:
             row, pred = run_one(model_key, model_name, display_name, condition, removal_seed, frame)
