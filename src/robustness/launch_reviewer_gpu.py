@@ -63,6 +63,7 @@ def main():
     parser.add_argument("--model", choices=("all", "bert", "roberta"), default="all")
     parser.add_argument("--check-only", action="store_true", help="Preflight without training")
     parser.add_argument("--prune-completed-checkpoints", action="store_true")
+    parser.add_argument("--seeds", type=int, nargs="+", choices=(42,52,62,72,82))
     args = parser.parse_args()
     print("Source commit:", git("rev-parse", "HEAD"), flush=True)
     if git("status", "--porcelain", "--untracked-files=no"):
@@ -96,6 +97,8 @@ def main():
         return
     command = [sys.executable, "-u", str(ROOT / "src/robustness/run_reviewer_gpu.py"),
                "--persistent-root", str(output), "--model", args.model]
+    if args.seeds:
+        command.extend(["--seeds", *map(str, args.seeds)])
     if args.prune_completed_checkpoints:
         command.append("--prune-completed-checkpoints")
     subprocess.run(command, cwd=ROOT, check=True)
