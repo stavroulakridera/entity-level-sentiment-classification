@@ -34,7 +34,11 @@ def main():
     parser.add_argument("--persistent-root",type=Path,required=True)
     parser.add_argument("--model",choices=("bert","roberta","all"),default="all")
     parser.add_argument("--prune-completed-checkpoints", action="store_true", help="Remove only completed seed checkpoints after validating persisted results.")
+    parser.add_argument('--seeds', type=int, nargs='+', choices=SEEDS, default=list(SEEDS))
     args=parser.parse_args()
+    if len(set(args.seeds)) != len(args.seeds):
+        parser.error('Seeds must be unique')
+    seeds = sorted(args.seeds)
     if not (torch.cuda.is_available() or torch.backends.mps.is_available()):
         raise RuntimeError("No CUDA or MPS GPU detected. Refusing the long CPU run.")
     commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
@@ -47,11 +51,12 @@ def main():
     for model in models:
         stem=f"group_{model}_entity_5seeds"
         results,preds=[],[]
-        for seed in SEEDS:
+        for seed in seeds:
             unit=output/model/f"seed_{seed}"
             unit.mkdir(parents=True,exist_ok=True)
             if not (unit/"COMPLETE").exists():
-                env=dict(os.environ,REVIEWER_SEEDS=str(seed),REVIEWER_RESUME="1",REVIEWER_CHECKPOINT_ROOT=str(output/"checkpoints"))
+                env=dict(os.environ,REVIEWER_SEEDS=str(seed),REVIEWER_RESUME="1",REVIEWER_CHECKPOINT_ROOT=str(output/"checkpoints"),
+                         REVIEWER_VERIFIED_BEST_DIR=str(unit))
                 subprocess.run([sys.executable,str(ROOT/"src/robustness"/f"group_{model}_entity_5seeds.py")],cwd=ROOT,env=env,check=True)
                 for suffix in ("results","predictions","summary"):
                     name=f"{stem}_{suffix}.csv"
@@ -67,7 +72,7 @@ def main():
         df=pd.concat(results,ignore_index=True)
         predictions=pd.concat(preds,ignore_index=True)
         summary=pd.DataFrame({"Metric":METRICS,"Mean":[df[m].mean() for m in METRICS],"Std":[df[m].std(ddof=1) for m in METRICS]})
-        final=output/"tables"
+        final=output/("tables" if tuple(seeds) == SEEDS else "partial_tables")
         final.mkdir(exist_ok=True)
         df.to_csv(final/f"{stem}_results.csv",index=False)
         predictions.to_csv(final/f"{stem}_predictions.csv",index=False)
