@@ -144,6 +144,10 @@ python src/evaluation/human_annotation_agreement.py --annotations /path/to/compl
 
 The paired group statistics require the generated ML, five-seed DNN/CNN, and single-run group Qwen predictions. See the experiment reference for the input paths and aggregation rules. No output is inferred from the presence of training code.
 
+## Manuscript figures
+
+Generate vector PDF figures from local experimental outputs with `python src/visualization/generate_figures.py`. See [the figure-generation reference](src/visualization/README.md) for all required input files and the standalone methodological diagram.
+
 ## Code and output policy
 
 The repository provides source code, public dataset inputs, prompt templates, tests, and technical documentation. Generated predictions, metrics, figures, logs and checkpoints remain local under ignored output paths. Git history retains earlier source versions. The smoke-test workflow checks syntax, input split integrity, and reporting logic without training models or running Ollama. Full training workflows are manually dispatched.

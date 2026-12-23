@@ -21,7 +21,7 @@ jobs:
       - name: Install lightweight testing dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "numpy>=2.0" "pandas>=2.0" "scikit-learn>=1.5" "requests>=2.0"
+          python -m pip install "numpy>=2.0" "pandas>=2.0" "scikit-learn>=1.5" "requests>=2.0" "matplotlib>=3.8"
       - name: Compile Python scripts
         run: python -m compileall -q src tests
       - name: Test group splits and derived-metric logic

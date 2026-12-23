@@ -1,0 +1,117 @@
+\documentclass[tikz,border=4pt]{standalone}
+\begin{document}
+\begin{tikzpicture}[
+    >=stealth,
+    line width=0.9pt,
+    every node/.style={
+        font=\footnotesize,
+        align=center
+    }
+]
+
+% =====================================================
+% TOP BOX
+% =====================================================
+
+\node[
+    draw,
+    rounded corners=2pt,
+    fill=gray!15,
+    minimum width=5.2cm,
+    minimum height=0.9cm
+] (input) at (0,4.0)
+{
+    \textbf{Target Entity $e_i$ and Textual Message $t_i$}
+};
+
+% =====================================================
+% MACHINE LEARNING
+% =====================================================
+
+\node[
+    draw,
+    rounded corners=2pt,
+    fill=blue!10,
+    text width=4.1cm,
+    minimum height=2.7cm
+] (ml) at (-5.4,1.2)
+{
+    \textbf{Machine Learning}\\[4pt]
+    TF--IDF Features\\[5pt]
+    MNB, LR, Linear SVM,\\
+    SGD, RF\\[5pt]
+    \textit{Supervised Classification}
+};
+
+% =====================================================
+% DEEP LEARNING
+% =====================================================
+
+\node[
+    draw,
+    rounded corners=2pt,
+    fill=green!10,
+    text width=4.4cm,
+    minimum height=2.7cm
+] (dl) at (0,1.2)
+{
+    \textbf{Deep Learning}\\[4pt]
+    TF--IDF: DNN\\
+    Token Embeddings: CNN, LSTM,\\
+    GRU, BiLSTM\\
+    Pretrained Encoders:\\
+    BERT, RoBERTa\\[3pt]
+    \textit{Supervised Classification}
+};
+
+% =====================================================
+% GENERATIVE AI
+% =====================================================
+
+\node[
+    draw,
+    rounded corners=2pt,
+    fill=orange!12,
+    text width=4.1cm,
+    minimum height=2.7cm
+] (genai) at (5.4,1.2)
+{
+    \textbf{Generative AI}\\[4pt]
+    Llama 3.2, Qwen2.5, Gemma 3\\[5pt]
+    Zero-Shot, Few-Shot,\\
+    Reasoning-Enhanced\\[5pt]
+    \textit{Prompt-Based Inference}
+};
+
+% =====================================================
+% OUTPUT BOX
+% =====================================================
+
+\node[
+    draw,
+    rounded corners=2pt,
+    fill=gray!10,
+    minimum width=6.8cm,
+    minimum height=0.9cm
+] (output) at (0,-1.8)
+{
+    \textbf{Sentiment Prediction}\\
+    Negative $\mid$ Neutral $\mid$ Positive $\mid$ Irrelevant
+};
+
+% =====================================================
+% ARROWS - EXACTLY SIX
+% =====================================================
+
+% Input to the three modeling paradigms
+\draw[->, thick] (input.south west) -- (ml.north);
+\draw[->, thick] (input.south) -- (dl.north);
+\draw[->, thick] (input.south east) -- (genai.north);
+
+% Three modeling paradigms to output
+\draw[->, thick] (ml.south) -- (output.north west);
+\draw[->, thick] (dl.south) -- (output.north);
+\draw[->, thick] (genai.south) -- (output.north east);
+
+\end{tikzpicture}
+\end{document}
